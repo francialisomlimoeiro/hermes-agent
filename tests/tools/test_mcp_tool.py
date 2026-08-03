@@ -420,6 +420,52 @@ class TestSchemaConversion:
         }
         assert schema["required"] == ["command"]
 
+    def test_required_null_is_dropped(self):
+        """``required: null`` is invalid per JSON Schema; strict validators
+        reject it. The normalizer must drop the key entirely."""
+        from tools.mcp_tool import _normalize_mcp_input_schema
+
+        schema = _normalize_mcp_input_schema({
+            "type": "object",
+            "properties": {"query": {"type": "string"}},
+            "required": None,
+        })
+
+        assert "required" not in schema
+
+    def test_required_null_dropped_in_nested_object(self):
+        from tools.mcp_tool import _normalize_mcp_input_schema
+
+        schema = _normalize_mcp_input_schema({
+            "type": "object",
+            "properties": {
+                "outer": {"type": "string"},
+                "nested": {
+                    "type": "object",
+                    "properties": {"inner": {"type": "string"}},
+                    "required": None,
+                },
+            },
+            "required": ["outer"],
+        })
+
+        assert schema["required"] == ["outer"]
+        assert "required" not in schema["properties"]["nested"]
+
+    def test_required_valid_list_preserved(self):
+        from tools.mcp_tool import _normalize_mcp_input_schema
+
+        schema = _normalize_mcp_input_schema({
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "limit": {"type": "integer"},
+            },
+            "required": ["query"],
+        })
+
+        assert schema["required"] == ["query"]
+
     def test_hyphens_sanitized_to_underscores(self):
         """Hyphens in tool/server names are replaced with underscores for LLM compat."""
         from tools.mcp_tool import _convert_mcp_schema

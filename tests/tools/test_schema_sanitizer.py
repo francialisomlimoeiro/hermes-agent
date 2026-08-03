@@ -156,6 +156,37 @@ def test_required_pruned_to_existing_properties():
     assert out[0]["function"]["parameters"]["required"] == ["name"]
 
 
+def test_required_null_is_dropped():
+    """``required: null`` is invalid per JSON Schema and rejected by strict
+    validators; the sanitizer must drop the key entirely."""
+    tools = [_tool("t", {
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+        "required": None,
+    })]
+    out = sanitize_tool_schemas(tools)
+    assert "required" not in out[0]["function"]["parameters"]
+
+
+def test_required_null_dropped_in_nested_objects():
+    tools = [_tool("t", {
+        "type": "object",
+        "properties": {
+            "outer": {"type": "string"},
+            "nested": {
+                "type": "object",
+                "properties": {"inner": {"type": "string"}},
+                "required": None,
+            },
+        },
+        "required": ["outer"],
+    })]
+    out = sanitize_tool_schemas(tools)
+    params = out[0]["function"]["parameters"]
+    assert params["required"] == ["outer"]
+    assert "required" not in params["properties"]["nested"]
+
+
 def test_well_formed_schema_unchanged():
     schema = {
         "type": "object",

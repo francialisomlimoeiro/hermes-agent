@@ -5849,6 +5849,11 @@ def _normalize_mcp_input_schema(schema: dict | None) -> dict:
                 if not isinstance(repaired.get("properties"), dict):
                     repaired["properties"] = {}
 
+            # Drop ``required: null`` (None) — invalid per JSON Schema and
+            # rejected by strict JSON Schema validators on some providers.
+            if "required" in repaired and not isinstance(repaired["required"], list):
+                repaired.pop("required", None)
+
             # Prune required to only include names that exist in properties
             required = repaired.get("required")
             if isinstance(required, list):
